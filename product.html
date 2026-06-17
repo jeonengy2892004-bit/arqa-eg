@@ -163,10 +163,23 @@ header {
   font-size:10px; font-weight:600; padding:5px 12px;
   border-radius:0; z-index:2; letter-spacing:1px;
 }
-@media(max-width:480px){
-  .gallery { flex-direction:column-reverse; }
-  .thumbs-col { flex-direction:row; }
-  .thumb { width:60px; height:60px; }
+
+/* ── Mobile gallery fix: stop sticky weirdness, stack cleanly ── */
+@media(max-width:768px){
+  .gallery {
+    position: static;
+    top: auto;
+    flex-direction: column;
+  }
+  .main-img-wrap { order: 1; width: 100%; }
+  .thumbs-col {
+    order: 2;
+    flex-direction: row;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 4px;
+  }
+  .thumb { width:60px; height:60px; flex-shrink:0; }
 }
 
 /* ── PRODUCT INFO ── */
@@ -423,7 +436,7 @@ header {
 <!-- PRODUCT PAGE -->
 <div class="product-page">
 
-  <!-- LEFT: GALLERY — thumbs عمود يسار + صورة كبيرة يمين -->
+  <!-- LEFT: GALLERY -->
   <div class="gallery">
     <div class="thumbs-col" id="thumbsRow"></div>
     <div class="main-img-wrap">
@@ -436,7 +449,7 @@ header {
   <div class="product-info">
     <div class="p-category" id="pCategory"></div>
     <div class="p-name" id="pName">Loading...</div>
-    
+
     <div class="p-price-row">
       <span class="p-price-old" id="pOldPrice"></span>
       <span class="p-price-new" id="pNewPrice" style="display:none;"></span>
@@ -449,9 +462,8 @@ header {
 
     <div class="p-desc" id="pDesc"></div>
 
-    <a href="returns.html" class="exchange-link">🔄 Return or Exchange Policy</a>
+    <a href="returnpolicy.html" class="exchange-link">🔄 Return or Exchange Policy</a>
 
-    <!-- العداد جنب Add to Cart في نفس الصف -->
     <div class="add-cart-row">
       <div class="counter">
         <button class="counter-btn" onclick="changeQty(-1)">−</button>
@@ -497,14 +509,13 @@ header {
 
 <!-- YOU MAY ALSO LIKE -->
 <div style="max-width:1200px;margin:0 auto;padding:48px 24px;">
-  <div style="font-size:11px;font-weight:600;letter-spacing:4px;color:var(--g2);text-transform:uppercase;margin-bottom:8px;">Discover More</div>
-  <div style="font-size:24px;font-weight:700;margin-bottom:28px;">You May Also Like</div>
+  <div style="text-align: center; font-size:11px;font-weight:600;letter-spacing:4px;color:var(--g2);text-transform:uppercase;margin-bottom:8px;">Discover More</div>
+  <div style="font-size:24px;font-weight:700; text-align: center; margin-bottom:28px;">You May Also Like</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;" id="relatedGrid"></div>
 </div>
 
 <script src="config.js"></script>
 <script>
-// Shared products data (same as index.html)
 let PRODUCTS = [];
 
 const CATEGORY_NAMES = { rings:'Rings', necklaces:'Necklaces', bracelets:'Bracelets', earrings:'Earrings', 'hand-chains':'Hand Chains', sets:'Sets & Offers' };
@@ -512,7 +523,6 @@ const CATEGORY_NAMES = { rings:'Rings', necklaces:'Necklaces', bracelets:'Bracel
 let cart = JSON.parse(localStorage.getItem('arqa_cart') || '[]');
 let currentProduct = null;
 
-// ── INIT ──
 document.addEventListener('DOMContentLoaded', async () => {
   const id = new URLSearchParams(window.location.search).get('id');
   updateCartUI();
@@ -546,7 +556,6 @@ function renderProduct(p) {
   // Images
   document.getElementById('mainImg').src = p.images[0];
   document.getElementById('mainImg').alt = p.name;
-  // بناء الثامبنيلز كعمود على الشمال
   const thumbsRow = document.getElementById('thumbsRow');
   thumbsRow.innerHTML = p.images.map((img,i) => `
     <img class="thumb ${i===0?'active':''}" src="${img}" alt=""
@@ -593,8 +602,6 @@ function renderProduct(p) {
   }
 
   document.getElementById('pDesc').textContent = p.description || '';
-  document.getElementById('qtyNote').textContent = p.stock > 0 ? `Max: ${p.stock}` : '';
-
 
   // Related products
   const related = PRODUCTS.filter(r => r.category === p.category && r.id !== p.id)
@@ -603,19 +610,18 @@ function renderProduct(p) {
   if (grid) {
     grid.innerHTML = related.length ? related.map(r => `
       <div onclick="window.location.href='product.html?id=${r.id}'"
-           style="cursor:pointer;border-radius:16px;overflow:hidden;border:1px solid #f0f0f0;box-shadow:0 2px 12px rgba(0,0,0,0.04);transition:transform 0.3s;"
-           onmouseover="this.style.transform='translateY(-4px)'"
-           onmouseout="this.style.transform='translateY(0)'">
+           style="cursor:pointer;border-radius:0;overflow:hidden;border:1px solid #e8e8e8;transition:transform 0.3s, box-shadow 0.3s;"
+           onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 40px rgba(0,0,0,0.08)'"
+           onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='none'">
         <img src="${r.images[0]}" style="width:100%;aspect-ratio:1;object-fit:cover;"
              onerror="this.src='https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=400'">
-        <div style="padding:12px;">
-          <div style="font-size:13px;font-weight:500;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.name}</div>
-          <div style="font-size:14px;font-weight:700;color:${r.oldPrice && r.oldPrice > r.price ? 'var(--red)' : 'var(--black)'};">${r.price} EGP</div>
+        <div style="padding:14px;">
+          <div style="font-size:12px;font-weight:400;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0.3px;">${r.name}</div>
+          <div style="font-size:14px;font-weight:500;color:${r.oldPrice && r.oldPrice > r.price ? 'var(--red)' : 'var(--black)'};">${r.price} EGP</div>
         </div>
       </div>`).join('')
-    : '<p style="color:#9ca3af;font-size:14px;">No related products found.</p>';
+    : '<p style="color:#9ca3af;font-size:13px;">No related products found.</p>';
   }
-
 }
 
 function switchImg(el, src) {
@@ -636,12 +642,12 @@ function changeQty(d) {
 function addToCartFromPage() {
   if (!currentProduct || currentProduct.stock <= 0) return;
   const qty = parseInt(document.getElementById('qtyVal').value);
-  
+
   const existing = cart.find(i => i.id === currentProduct.id);
   if (existing) existing.qty = Math.min(existing.qty + qty, currentProduct.stock);
   else cart.push({ id:currentProduct.id, name:currentProduct.name, price:currentProduct.price,
                    img:currentProduct.images[0], qty, stock:currentProduct.stock });
-  
+
   localStorage.setItem('arqa_cart', JSON.stringify(cart));
   updateCartUI();
   showToast(`✓ ${currentProduct.name} added to cart`);
@@ -661,7 +667,6 @@ function buyNowFromPage() {
   setTimeout(() => window.location.href = 'checkout.html', 200);
 }
 
-// ── CART SIDEBAR ──
 function toggleCart() {
   const sidebar = document.getElementById('cartSidebar');
   const overlay = document.getElementById('cartOverlay');
